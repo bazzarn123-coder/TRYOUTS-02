@@ -1,0 +1,2113 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DroidWall Studio — Android Live Wallpaper APK Builder</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            studio: {
+              bg: '#09090b',
+              panel: '#121216',
+              card: '#18181f',
+              border: '#272732',
+              accent: '#10b981', // Emerald
+              indigo: '#6366f1',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom scrollbar for dark developer IDE aesthetic */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #272732;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f3f4e;
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #272732;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #10b981;
+      margin-top: -5px;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    /* Color input styling */
+    input[type="color"] {
+      -webkit-appearance: none;
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      cursor: pointer;
+      background: transparent;
+      padding: 0;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+    input[type="color"]::-webkit-color-swatch {
+      border: 2px solid #3f3f4e;
+      border-radius: 8px;
+    }
+
+    /* Subtle phone chassis bezel reflection */
+    .phone-chassis {
+      box-shadow:
+        0 0 0 2px #2e2e38,
+        0 0 0 6px #141418,
+        0 25px 60px -15px rgba(0, 0, 0, 0.85),
+        0 0 40px rgba(16, 185, 129, 0.12);
+    }
+  </style>
+</head>
+<body class="bg-studio-bg text-zinc-100 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200 min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- Top Navigation Header -->
+  <header class="border-b border-studio-border bg-studio-panel/90 backdrop-blur-md sticky top-0 z-40 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+        <i data-lucide="smartphone" class="w-5 h-5 text-white"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-bold text-base sm:text-lg tracking-tight text-white">DroidWall Studio</h1>
+          <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">APK & Gradle Engine</span>
+        </div>
+        <p class="text-xs text-zinc-400 hidden sm:block">Design interactive Android live wallpapers & export ready-to-compile APK projects</p>
+      </div>
+    </div>
+
+    <!-- Center Workspace Tabs -->
+    <nav class="flex items-center bg-studio-bg p-1 rounded-xl border border-studio-border order-3 lg:order-2 w-full lg:w-auto justify-center">
+      <button onclick="switchTab('preview')" id="tab-preview" class="tab-btn flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-studio-card text-white shadow-sm">
+        <i data-lucide="play" class="w-4 h-4 text-emerald-400"></i>
+        <span>Live Preview</span>
+      </button>
+      <button onclick="switchTab('code')" id="tab-code" class="tab-btn flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-zinc-400 hover:text-zinc-200 transition-all">
+        <i data-lucide="code-2" class="w-4 h-4 text-indigo-400"></i>
+        <span>Kotlin / XML Inspector</span>
+      </button>
+      <button onclick="switchTab('build')" id="tab-build" class="tab-btn flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-zinc-400 hover:text-zinc-200 transition-all">
+        <i data-lucide="package-check" class="w-4 h-4 text-amber-400"></i>
+        <span>APK Build Guide</span>
+      </button>
+    </nav>
+
+    <!-- Primary Export Action -->
+    <div class="flex items-center gap-2 order-2 lg:order-3">
+      <button onclick="saveNamedDesignFromEditor()" class="inline-flex items-center gap-1.5 bg-studio-card border border-studio-border text-zinc-200 text-[10px] sm:text-xs px-2 sm:px-3 py-2 rounded-lg">Save</button>
+      <button onclick="loadNamedDesignFromEditor()" class="inline-flex items-center gap-1.5 bg-studio-card border border-studio-border text-zinc-200 text-[10px] sm:text-xs px-2 sm:px-3 py-2 rounded-lg">Load</button>
+      <button onclick="deleteNamedDesignFromEditor()" class="inline-flex items-center gap-1.5 bg-studio-card border border-studio-border text-zinc-400 text-[10px] sm:text-xs px-2 sm:px-3 py-2 rounded-lg">Del</button>
+      <button onclick="applyAsLiveWallpaper()" id="btn-apply-wallpaper" class="flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-zinc-950 font-semibold text-xs sm:text-sm px-4 py-2 rounded-xl shadow-lg shadow-emerald-500/20 transition-all active:scale-95">
+        <i data-lucide="wallpaper" class="w-4 h-4"></i>
+        <span>Save & Apply Wallpaper</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Toast Notification Banner -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Main Studio Grid -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0">
+
+    <!-- LEFT SIDEBAR: Presets & Visual Shader/Particle Controls -->
+    <aside class="lg:col-span-4 xl:col-span-3 border-b lg:border-b-0 lg:border-r border-studio-border bg-studio-panel p-4 overflow-y-auto lg:max-h-[calc(100vh-65px)] space-y-5">
+
+      <!-- Section 1: Wallpaper Template Presets -->
+      <div>
+        <div class="flex items-center justify-between mb-2.5">
+          <label class="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-400"></i>
+            Wallpaper Engine Preset
+          </label>
+          <span id="preset-badge" class="text-[11px] font-mono text-emerald-400">GL/Canvas</span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-2" id="preset-list">
+          <button onclick="selectPreset('cyber_grid')" data-preset="cyber_grid" class="preset-card text-left p-3 rounded-xl border border-emerald-500/60 bg-emerald-500/10 transition-all flex items-start gap-3">
+            <div class="w-8 h-8 rounded-lg bg-fuchsia-500/20 border border-fuchsia-500/40 flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="grid" class="w-4 h-4 text-fuchsia-400"></i>
+            </div>
+            <div>
+              <div class="text-sm font-semibold text-white">Neon Cyber Grid</div>
+              <div class="text-xs text-zinc-400">3D perspective synthwave horizon & glow</div>
+            </div>
+          </button>
+
+          <button onclick="selectPreset('cosmic_nebula')" data-preset="cosmic_nebula" class="preset-card text-left p-3 rounded-xl border border-studio-border bg-studio-card/60 hover:border-zinc-600 transition-all flex items-start gap-3">
+            <div class="w-8 h-8 rounded-lg bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="orbit" class="w-4 h-4 text-indigo-400"></i>
+            </div>
+            <div>
+              <div class="text-sm font-semibold text-white">Cosmic Particle Nebula</div>
+              <div class="text-xs text-zinc-400">Touch-reactive starfield & constellation web</div>
+            </div>
+          </button>
+
+          <button onclick="selectPreset('liquid_aurora')" data-preset="liquid_aurora" class="preset-card text-left p-3 rounded-xl border border-studio-border bg-studio-card/60 hover:border-zinc-600 transition-all flex items-start gap-3">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="waves" class="w-4 h-4 text-emerald-400"></i>
+            </div>
+            <div>
+              <div class="text-sm font-semibold text-white">Liquid Aurora Mesh</div>
+              <div class="text-xs text-zinc-400">Organic flowing fluid gradient blobs</div>
+            </div>
+          </button>
+
+          <button onclick="selectPreset('matrix_rain')" data-preset="matrix_rain" class="preset-card text-left p-3 rounded-xl border border-studio-border bg-studio-card/60 hover:border-zinc-600 transition-all flex items-start gap-3">
+            <div class="w-8 h-8 rounded-lg bg-green-500/20 border border-green-500/40 flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="binary" class="w-4 h-4 text-green-400"></i>
+            </div>
+            <div>
+              <div class="text-sm font-semibold text-white">Matrix Digital Rain</div>
+              <div class="text-xs text-zinc-400">Customizable glyphs, trails & fall speed</div>
+            </div>
+          </button>
+
+          <button onclick="selectPreset('custom_media')" data-preset="custom_media" class="preset-card text-left p-3 rounded-xl border border-studio-border bg-studio-card/60 hover:border-zinc-600 transition-all flex items-start gap-3">
+            <div class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="image-plus" class="w-4 h-4 text-amber-400"></i>
+            </div>
+            <div>
+              <div class="text-sm font-semibold text-white">Custom Image / Video + Parallax</div>
+              <div class="text-xs text-zinc-400">Upload media + tilt parallax & particle overlay</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Custom Media Uploader Drawer (Visible when Custom Media preset is selected) -->
+      <div id="custom-media-controls" class="hidden p-3.5 rounded-xl bg-studio-card border border-amber-500/30 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
+            <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
+            Custom Background Asset
+          </span>
+          <span id="media-filename" class="text-[11px] font-mono text-zinc-400 truncate max-w-[130px]">None selected</span>
+        </div>
+        <label class="block w-full cursor-pointer text-center py-2.5 px-3 rounded-lg border border-dashed border-zinc-600 hover:border-amber-400 bg-studio-bg/60 text-xs text-zinc-300 transition-colors">
+          <span>Choose Image (PNG/JPG/WEBP) or Video (MP4)</span>
+          <input type="file" id="media-upload-input" accept="image/*,video/mp4,video/webm" class="hidden" onchange="handleMediaUpload(event)" />
+        </label>
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-zinc-400">Gyro / Tilt Parallax Depth</span>
+            <span id="val-parallax" class="font-mono text-amber-400">25px</span>
+          </div>
+          <input type="range" id="ctrl-parallax" min="0" max="60" value="25" class="w-full" oninput="updateParam('parallaxDepth', Number(this.value))" />
+        </div>
+      </div>
+
+      <!-- Matrix Glyphs Input (Visible only when Matrix Rain is active) -->
+      <div id="matrix-controls" class="hidden p-3.5 rounded-xl bg-studio-card border border-green-500/30 space-y-2">
+        <label class="text-xs font-semibold text-green-300 block">Custom Matrix Character Set</label>
+        <input type="text" id="ctrl-glyphs" value="ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿ0123456789XYZ" oninput="updateParam('matrixGlyphs', this.value)" class="w-full bg-studio-bg border border-studio-border rounded-lg px-2.5 py-1.5 text-xs font-mono text-green-300 focus:outline-none focus:border-green-500" />
+      </div>
+
+      <!-- Section 2: Color Palette -->
+      <div class="p-3.5 rounded-xl bg-studio-card border border-studio-border space-y-3">
+        <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400 block">Color Palette</span>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bg-studio-bg p-2 rounded-lg border border-studio-border flex flex-col items-center gap-1.5">
+            <input type="color" id="ctrl-color-primary" value="#06b6d4" oninput="updateParam('primaryColor', this.value)" />
+            <span class="text-[11px] text-zinc-400">Primary</span>
+            <span id="hex-primary" class="text-[10px] font-mono text-zinc-500">#06b6d4</span>
+          </div>
+          <div class="bg-studio-bg p-2 rounded-lg border border-studio-border flex flex-col items-center gap-1.5">
+            <input type="color" id="ctrl-color-secondary" value="#d946ef" oninput="updateParam('secondaryColor', this.value)" />
+            <span class="text-[11px] text-zinc-400">Secondary</span>
+            <span id="hex-secondary" class="text-[10px] font-mono text-zinc-500">#d946ef</span>
+          </div>
+          <div class="bg-studio-bg p-2 rounded-lg border border-studio-border flex flex-col items-center gap-1.5">
+            <input type="color" id="ctrl-color-bg" value="#090514" oninput="updateParam('bgColor', this.value)" />
+            <span class="text-[11px] text-zinc-400">Backdrop</span>
+            <span id="hex-bg" class="text-[10px] font-mono text-zinc-500">#090514</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 3: Physics & Motion Sliders -->
+      <div class="p-3.5 rounded-xl bg-studio-card border border-studio-border space-y-4">
+        <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400 block">Simulation & Physics</span>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-zinc-300">Animation Speed</span>
+            <span id="val-speed" class="font-mono text-emerald-400">1.2x</span>
+          </div>
+          <input type="range" id="ctrl-speed" min="0.1" max="3.0" step="0.1" value="1.2" class="w-full" oninput="updateParam('speed', Number(this.value))" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-zinc-300">Particle / Grid Density</span>
+            <span id="val-density" class="font-mono text-emerald-400">65%</span>
+          </div>
+          <input type="range" id="ctrl-density" min="10" max="100" step="5" value="65" class="w-full" oninput="updateParam('density', Number(this.value))" />
+        </div>
+
+        <div>
+          <label class="text-xs text-zinc-300 block mb-1.5">Touch Screen Interaction</label>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button onclick="updateParam('touchMode', 'ripple')" data-touch="ripple" class="touch-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/50">Ripple</button>
+            <button onclick="updateParam('touchMode', 'repel')" data-touch="repel" class="touch-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-studio-bg text-zinc-400 border border-studio-border">Repel</button>
+            <button onclick="updateParam('touchMode', 'attract')" data-touch="attract" class="touch-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-studio-bg text-zinc-400 border border-studio-border">Attract</button>
+            <button onclick="updateParam('touchMode', 'sparkle')" data-touch="sparkle" class="touch-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-studio-bg text-zinc-400 border border-studio-border">Sparkle</button>
+            <button onclick="updateParam('touchMode', 'none')" data-touch="none" class="touch-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-studio-bg text-zinc-400 border border-studio-border col-span-2">Disabled</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs text-zinc-300 block mb-1.5">Target Refresh Rate (max 60 FPS)</label>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button onclick="updateParam('fpsCap', 30)" data-fps="30" class="fps-btn py-1.5 rounded-lg text-xs font-mono bg-studio-bg text-zinc-400 border border-studio-border">30 FPS</button>
+            <button onclick="updateParam('fpsCap', 60)" data-fps="60" class="fps-btn py-1.5 rounded-lg text-xs font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/50">60 FPS</button>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- CENTER WORKSPACE: Phone Emulator / Code Inspector / Build Guide -->
+    <section class="lg:col-span-5 xl:col-span-6 bg-studio-bg relative flex flex-col min-h-[580px] lg:max-h-[calc(100vh-65px)] overflow-y-auto">
+
+      <!-- VIEW 1: LIVE INTERACTIVE ANDROID PHONE PREVIEW -->
+      <div id="view-preview" class="flex-1 flex flex-col items-center justify-between p-4 sm:p-6">
+
+        <!-- Phone Overlay Toolbar -->
+        <div class="w-full max-w-md flex flex-wrap items-center justify-between gap-2 bg-studio-panel/90 border border-studio-border px-3.5 py-2 rounded-2xl mb-4">
+          <div class="flex items-center gap-2">
+            <button onclick="togglePhoneOverlay('lockscreen')" id="btn-overlay-lock" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 transition-all">
+              Lockscreen
+            </button>
+            <button onclick="togglePhoneOverlay('homescreen')" id="btn-overlay-home" class="px-2.5 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-white transition-all">
+              Homescreen
+            </button>
+            <button onclick="togglePhoneOverlay('clean')" id="btn-overlay-clean" class="px-2.5 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-white transition-all">
+              Clean
+            </button>
+          </div>
+
+          <div class="flex items-center gap-3 text-[11px] font-mono text-zinc-400">
+            <span id="live-fps-counter" class="text-emerald-400">60 FPS</span>
+            <button onclick="triggerSimulatedTouch()" class="text-zinc-300 hover:text-emerald-400 flex items-center gap-1" title="Simulate Screen Tap">
+              <i data-lucide="pointer" class="w-3.5 h-3.5"></i>
+              <span>Tap Test</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Realistic Android Smartphone Mockup -->
+        <div class="relative my-auto flex items-center justify-center">
+          <div id="phone-frame" class="phone-chassis relative w-[290px] sm:w-[310px] h-[590px] sm:h-[630px] rounded-[42px] bg-black overflow-hidden select-none border-[6px] border-zinc-900">
+
+            <!-- Punch-hole Front Camera & Status Bar -->
+            <div class="absolute top-0 inset-x-0 z-30 px-6 pt-2.5 flex items-center justify-between text-[11px] font-medium text-white/90 pointer-events-none">
+              <span id="status-time">09:41</span>
+              <div class="w-3.5 h-3.5 rounded-full bg-black border border-zinc-800 shadow-inner"></div>
+              <div class="flex items-center gap-1.5">
+                <i data-lucide="wifi" class="w-3 h-3"></i>
+                <i data-lucide="battery-charging" class="w-3.5 h-3.5 text-emerald-400"></i>
+              </div>
+            </div>
+
+            <!-- Interactive Live Wallpaper Canvas -->
+            <canvas id="wallpaper-canvas" class="w-full h-full block cursor-crosshair touch-none"></canvas>
+
+            <!-- Hidden Video Element for Custom Video Backgrounds -->
+            <video id="custom-video-source" loop muted playsinline class="hidden"></video>
+
+            <!-- Android Lockscreen UI Overlay -->
+            <div id="overlay-lockscreen" class="absolute inset-0 z-20 pointer-events-none flex flex-col justify-between p-6 pt-14 pb-8 transition-opacity duration-300">
+              <div class="text-center mt-4 drop-shadow-[0_2px_12px_rgba(0,0,0,0.75)]">
+                <div id="lock-clock" class="text-6xl font-light tracking-tight text-white">09:41</div>
+                <div id="lock-date" class="text-xs font-medium text-white/85 mt-1 tracking-wide">Saturday, Nov 28</div>
+                <div class="inline-flex items-center gap-1.5 mt-3 px-3 py-1 rounded-full bg-black/35 backdrop-blur-md border border-white/15 text-[11px] text-white/90">
+                  <i data-lucide="sparkles" class="w-3 h-3 text-emerald-400"></i>
+                  <span id="preview-wallpaper-label">Neon Cyber Grid</span>
+                </div>
+              </div>
+
+              <div class="flex flex-col items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white/80">
+                  <i data-lucide="fingerprint" class="w-5 h-5"></i>
+                </div>
+                <span class="text-[10px] text-white/70 tracking-wider uppercase">Touch screen to test interactivity</span>
+                <div class="w-28 h-1 rounded-full bg-white/60 mt-1"></div>
+              </div>
+            </div>
+
+            <!-- Android Homescreen Launcher Overlay -->
+            <div id="overlay-homescreen" class="hidden absolute inset-0 z-20 pointer-events-none flex flex-col justify-between p-5 pt-12 pb-6 transition-opacity duration-300">
+              <!-- Google At-a-Glance & Search Pill -->
+              <div class="space-y-3 mt-1">
+                <div class="px-2 drop-shadow">
+                  <div class="text-lg font-semibold text-white">Sat, Nov 28</div>
+                  <div class="text-xs text-white/80 flex items-center gap-1">
+                    <i data-lucide="cloud-sun" class="w-3.5 h-3.5 text-amber-300"></i>
+                    <span>18°C · Clear Sky</span>
+                  </div>
+                </div>
+                <div class="w-full h-9 rounded-full bg-zinc-900/75 backdrop-blur-md border border-white/15 px-3.5 flex items-center justify-between text-xs text-white/75">
+                  <span class="font-semibold text-white">G</span>
+                  <span>Search apps & web...</span>
+                  <i data-lucide="mic" class="w-3.5 h-3.5 text-emerald-400"></i>
+                </div>
+              </div>
+
+              <!-- App Icons Grid + Dock -->
+              <div class="space-y-4">
+                <div class="grid grid-cols-4 gap-3 text-center">
+                  <div class="flex flex-col items-center gap-1">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg">
+                      <i data-lucide="wallpaper" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <span id="homescreen-app-label" class="text-[10px] text-white drop-shadow truncate w-14">Neon Cyber</span>
+                  </div>
+                  <div class="flex flex-col items-center gap-1">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg">
+                      <i data-lucide="compass" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <span class="text-[10px] text-white drop-shadow">Browser</span>
+                  </div>
+                  <div class="flex flex-col items-center gap-1">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg">
+                      <i data-lucide="camera" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <span class="text-[10px] text-white drop-shadow">Camera</span>
+                  </div>
+                  <div class="flex flex-col items-center gap-1">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center shadow-lg">
+                      <i data-lucide="music" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <span class="text-[10px] text-white drop-shadow">Music</span>
+                  </div>
+                </div>
+
+                <!-- Dock -->
+                <div class="p-2.5 rounded-3xl bg-zinc-900/65 backdrop-blur-md border border-white/10 grid grid-cols-4 gap-2">
+                  <div class="w-10 h-10 mx-auto rounded-2xl bg-emerald-500 flex items-center justify-center"><i data-lucide="phone" class="w-4 h-4 text-white"></i></div>
+                  <div class="w-10 h-10 mx-auto rounded-2xl bg-sky-500 flex items-center justify-center"><i data-lucide="message-square" class="w-4 h-4 text-white"></i></div>
+                  <div class="w-10 h-10 mx-auto rounded-2xl bg-rose-500 flex items-center justify-center"><i data-lucide="mail" class="w-4 h-4 text-white"></i></div>
+                  <div class="w-10 h-10 mx-auto rounded-2xl bg-zinc-700 flex items-center justify-center"><i data-lucide="settings" class="w-4 h-4 text-white"></i></div>
+                </div>
+                <div class="w-28 h-1 rounded-full bg-white/60 mx-auto"></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <p class="text-xs text-zinc-500 mt-4 text-center">
+          Tip: Click or drag across the phone screen above to preview touch physics & parallax.
+        </p>
+      </div>
+
+      <!-- VIEW 2: LIVE GENERATED KOTLIN & XML CODE INSPECTOR -->
+      <div id="view-code" class="hidden flex-1 flex flex-col p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-white">Generated Native Android Source Files</h2>
+            <p class="text-xs text-zinc-400">Live-compiled Kotlin `WallpaperService` & manifest configured with your parameters</p>
+          </div>
+          <button onclick="copyActiveCode()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-studio-card hover:bg-zinc-800 border border-studio-border text-xs font-medium text-zinc-200 transition-colors">
+            <i data-lucide="copy" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <span>Copy File</span>
+          </button>
+        </div>
+
+        <!-- File Switcher Pills -->
+        <div class="flex flex-wrap gap-1.5 border-b border-studio-border pb-3">
+          <button onclick="selectCodeFile('service')" data-codefile="service" class="codefile-btn px-3 py-1.5 rounded-lg text-xs font-mono bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
+            CustomWallpaperService.kt
+          </button>
+          <button onclick="selectCodeFile('activity')" data-codefile="activity" class="codefile-btn px-3 py-1.5 rounded-lg text-xs font-mono bg-studio-card text-zinc-400 border border-studio-border">
+            MainActivity.kt
+          </button>
+          <button onclick="selectCodeFile('manifest')" data-codefile="manifest" class="codefile-btn px-3 py-1.5 rounded-lg text-xs font-mono bg-studio-card text-zinc-400 border border-studio-border">
+            AndroidManifest.xml
+          </button>
+          <button onclick="selectCodeFile('wallpaper_xml')" data-codefile="wallpaper_xml" class="codefile-btn px-3 py-1.5 rounded-lg text-xs font-mono bg-studio-card text-zinc-400 border border-studio-border">
+            res/xml/wallpaper.xml
+          </button>
+          <button onclick="selectCodeFile('github_workflow')" data-codefile="github_workflow" class="codefile-btn px-3 py-1.5 rounded-lg text-xs font-mono bg-studio-card text-zinc-400 border border-studio-border">
+            build-apk.yml (CI)
+          </button>
+        </div>
+
+        <!-- Code Display Area -->
+        <div class="flex-1 bg-studio-panel border border-studio-border rounded-xl p-4 overflow-auto max-h-[500px]">
+          <pre id="code-inspector-output" class="text-xs font-mono text-zinc-200 leading-relaxed whitespace-pre"></pre>
+        </div>
+      </div>
+
+      <!-- VIEW 3: APK COMPILATION & EXPORT GUIDE -->
+      <div id="view-build" class="hidden flex-1 p-4 sm:p-6 space-y-5 overflow-y-auto">
+        <div class="p-4 rounded-2xl bg-gradient-to-br from-emerald-500/15 via-studio-card to-indigo-500/15 border border-emerald-500/30">
+          <h2 class="text-base font-bold text-white flex items-center gap-2">
+            <i data-lucide="cpu" class="w-5 h-5 text-emerald-400"></i>
+            How to Turn Your Design Into an Installable .APK
+          </h2>
+          <p class="text-xs text-zinc-300 mt-1.5 leading-relaxed">
+            This Android app contains the wallpaper editor itself. GitHub builds one reusable editor APK; you create and save multiple designs inside the installed app.
+          </p>
+        </div>
+
+        <!-- Option A: Zero-Setup GitHub Actions Cloud Builder -->
+        <div class="p-4 rounded-2xl bg-studio-panel border border-studio-border space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-400 flex items-center gap-1.5">
+              <i data-lucide="cloud" class="w-4 h-4"></i>
+              Option 1: Cloud APK Build (No Android Studio Needed)
+            </span>
+            <span class="text-[11px] px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-mono">~2 Mins</span>
+          </div>
+          <ol class="text-xs text-zinc-300 space-y-2 list-decimal list-inside leading-relaxed">
+            <li>Upload the complete DroidWall Studio source project to your GitHub repository once.</li>
+            <li>Create a free repository on <strong class="text-white">GitHub.com</strong> and upload the extracted files (including the hidden <code class="text-amber-300 font-mono">.github/workflows/build-apk.yml</code> folder).</li>
+            <li>Open the <strong class="text-white">Actions</strong> tab in your GitHub repository — Run the <strong class="text-white">Build DroidWall Studio APK</strong> workflow to compile the editor app.</li>
+            <li>Download the <code class="text-emerald-300 font-mono">app-debug.apk</code> artifact and install it on Android.</li>
+          </ol>
+        </div>
+
+        <!-- Option B: Local Android Studio Build -->
+        <div class="p-4 rounded-2xl bg-studio-panel border border-studio-border space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+              <i data-lucide="terminal" class="w-4 h-4"></i>
+              Option 2: Local Build via Android Studio or CLI
+            </span>
+            <span class="text-[11px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono">Instant</span>
+          </div>
+          <ol class="text-xs text-zinc-300 space-y-2 list-decimal list-inside leading-relaxed">
+            <li>Extract the downloaded ZIP archive and open the folder in <strong class="text-white">Android Studio</strong> (Koala or newer).</li>
+            <li>Wait for Gradle sync to finish, then click <strong class="text-white">Build &rarr; Build Bundle(s) / APK(s) &rarr; Build APK(s)</strong>.</li>
+            <li>Or run via terminal: <code class="bg-studio-bg px-2 py-0.5 rounded font-mono text-emerald-300">./gradlew assembleDebug</code></li>
+            <li>Locate your signed APK at <code class="font-mono text-zinc-400">app/build/outputs/apk/debug/app-debug.apk</code>.</li>
+          </ol>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT SIDEBAR: APK Package Manifest & App Icon Studio -->
+    <aside class="lg:col-span-3 border-t lg:border-t-0 lg:border-l border-studio-border bg-studio-panel p-4 overflow-y-auto lg:max-h-[calc(100vh-65px)] space-y-5">
+
+      <!-- App Icon Generator & Preview -->
+      <div class="p-3.5 rounded-xl bg-studio-card border border-studio-border space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Launcher Icon (ic_launcher)</span>
+          <button onclick="regenerateAppIcon()" class="text-[11px] text-emerald-400 hover:underline">Sync Colors</button>
+        </div>
+
+        <div class="flex items-center gap-3.5">
+          <canvas id="app-icon-canvas" width="96" height="96" class="w-16 h-16 rounded-2xl shadow-lg border border-white/10 shrink-0"></canvas>
+          <div class="space-y-1.5 flex-1">
+            <label class="block w-full cursor-pointer text-center py-1.5 px-2.5 rounded-lg bg-studio-bg hover:bg-zinc-800 border border-studio-border text-xs text-zinc-200 transition-colors">
+              Upload Custom PNG
+              <input type="file" accept="image/png,image/jpeg" class="hidden" onchange="handleIconUpload(event)" />
+            </label>
+            <p class="text-[10px] text-zinc-400 leading-tight">Auto-exports <code class="font-mono">mipmap-xxxhdpi</code> & adaptive icons in ZIP.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Android Manifest Metadata -->
+      <div class="p-3.5 rounded-xl bg-studio-card border border-studio-border space-y-3">
+        <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400 block">Android APK Manifest</span>
+
+        <div>
+          <label class="text-xs text-zinc-400 block mb-1">Wallpaper App Name</label>
+          <input type="text" id="meta-app-name" value="Neon Cyber Grid" oninput="updateMeta('appName', this.value)" class="w-full bg-studio-bg border border-studio-border rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div>
+          <label class="text-xs text-zinc-400 block mb-1">Package ID (ApplicationId)</label>
+          <input type="text" id="meta-package" value="com.droidwall.neoncyber" oninput="updateMeta('packageName', this.value)" class="w-full bg-studio-bg border border-studio-border rounded-lg px-3 py-1.5 text-xs font-mono text-emerald-300 focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs text-zinc-400 block mb-1">Version Name</label>
+            <input type="text" id="meta-version-name" value="1.0.0" oninput="updateMeta('versionName', this.value)" class="w-full bg-studio-bg border border-studio-border rounded-lg px-3 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="text-xs text-zinc-400 block mb-1">Version Code</label>
+            <input type="number" id="meta-version-code" value="1" min="1" oninput="updateMeta('versionCode', Number(this.value))" class="w-full bg-studio-bg border border-studio-border rounded-lg px-3 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs text-zinc-400 block mb-1">Author / Developer Name</label>
+          <input type="text" id="meta-author" value="DroidWall Creator" oninput="updateMeta('author', this.value)" class="w-full bg-studio-bg border border-studio-border rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+
+      <!-- Included ZIP Package Manifest Summary -->
+      <div class="p-3.5 rounded-xl bg-studio-card border border-studio-border space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">APK Bundle Contents</span>
+          <span class="text-[10px] font-mono text-emerald-400">SDK 34 / Kotlin</span>
+        </div>
+        <ul class="text-[11px] font-mono text-zinc-400 space-y-1.5">
+          <li class="flex items-center gap-2"><i data-lucide="file-code" class="w-3.5 h-3.5 text-indigo-400"></i> CustomWallpaperService.kt</li>
+          <li class="flex items-center gap-2"><i data-lucide="file-code" class="w-3.5 h-3.5 text-indigo-400"></i> MainActivity.kt (Quick-Apply)</li>
+          <li class="flex items-center gap-2"><i data-lucide="file-text" class="w-3.5 h-3.5 text-amber-400"></i> AndroidManifest.xml</li>
+          <li class="flex items-center gap-2"><i data-lucide="file-cog" class="w-3.5 h-3.5 text-emerald-400"></i> build.gradle.kts &amp; CI Workflow</li>
+          <li id="zip-asset-indicator" class="hidden items-center gap-2 text-amber-300"><i data-lucide="image" class="w-3.5 h-3.5"></i> assets/custom_bg_media</li>
+        </ul>
+
+        <p class="text-[10px] text-zinc-500">Your editor is part of this app. Designs are saved on this device; no wallpaper-specific APK is generated.</p>
+      </div>
+
+    </aside>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. CENTRAL APPLICATION STATE
+    // =========================================================================
+    const state = {
+      preset: 'cyber_grid', // 'cyber_grid' | 'cosmic_nebula' | 'liquid_aurora' | 'matrix_rain' | 'custom_media'
+      primaryColor: '#06b6d4',
+      secondaryColor: '#d946ef',
+      bgColor: '#090514',
+      speed: 1.2,
+      density: 65,
+      touchMode: 'ripple', // 'ripple' | 'repel' | 'attract' | 'sparkle' | 'none'
+      fpsCap: 60,
+      parallaxDepth: 25,
+      matrixGlyphs: 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿ0123456789XYZ',
+      meta: {
+        appName: 'Neon Cyber Grid',
+        packageName: 'com.droidwall.neoncyber',
+        versionName: '1.0.0',
+        versionCode: 1,
+        author: 'DroidWall Creator'
+      },
+      customMedia: {
+        type: null, // 'image' | 'video' | null
+        fileName: null,
+        fileBlob: null,
+        imageElement: null,
+        androidPath: ''
+      },
+      customIconBlob: null,
+      activeTab: 'preview',
+      activeCodeFile: 'service'
+    };
+
+    // =========================================================================
+    // 2. INTERACTIVE CANVAS SIMULATION ENGINE
+    // =========================================================================
+    const canvas = document.getElementById('wallpaper-canvas');
+    const ctx = canvas.getContext('2d');
+    const videoEl = document.getElementById('custom-video-source');
+
+    let width = 300;
+    let height = 600;
+    let lastFrameTime = 0;
+    let frameCount = 0;
+    let lastFpsUpdate = 0;
+    let simTime = 0;
+
+    // Interactive touch & pointer state
+    const pointer = { x: -999, y: -999, active: false, normX: 0, normY: 0 };
+    const ripples = [];
+    const sparkles = [];
+    let particles = [];
+    let matrixDrops = [];
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = rect.width;
+      height = rect.height;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      initSimulationEntities();
+    }
+
+    function initSimulationEntities() {
+      // Cosmic Nebula / Overlay Particles
+      const count = Math.floor((state.density / 100) * 110) + 15;
+      particles = Array.from({ length: count }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.8,
+        vy: (Math.random() - 0.5) * 0.8,
+        size: Math.random() * 2.5 + 1,
+        hueMix: Math.random()
+      }));
+
+      // Matrix Digital Rain Columns
+      const fontSize = 14;
+      const columns = Math.floor(width / fontSize);
+      matrixDrops = Array.from({ length: columns }, () => Math.random() * -40);
+    }
+
+    // Pointer / Touch Listeners on Phone Screen
+    function getCanvasCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      pointer.x = x;
+      pointer.y = y;
+      pointer.normX = (x / rect.width - 0.5) * 2;
+      pointer.normY = (y / rect.height - 0.5) * 2;
+      return { x, y };
+    }
+
+    function spawnTouchEffect(x, y) {
+      if (state.touchMode === 'ripple') {
+        ripples.push({ x, y, radius: 4, alpha: 0.95 });
+      } else if (state.touchMode === 'sparkle') {
+        for (let i = 0; i < 12; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = Math.random() * 3 + 1;
+          sparkles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 1.0,
+            color: i % 2 === 0 ? state.primaryColor : state.secondaryColor
+          });
+        }
+      }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      pointer.active = true;
+      const { x, y } = getCanvasCoords(e);
+      spawnTouchEffect(x, y);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const { x, y } = getCanvasCoords(e);
+      if (pointer.active && (state.touchMode === 'sparkle' || state.touchMode === 'ripple')) {
+        if (Math.random() < 0.35) spawnTouchEffect(x, y);
+      }
+    });
+
+    window.addEventListener('pointerup', () => {
+      pointer.active = false;
+    });
+
+    function triggerSimulatedTouch() {
+      const rx = width * (0.25 + Math.random() * 0.5);
+      const ry = height * (0.3 + Math.random() * 0.4);
+      pointer.x = rx;
+      pointer.y = ry;
+      pointer.active = true;
+      spawnTouchEffect(rx, ry);
+      setTimeout(() => { pointer.active = false; }, 450);
+    }
+
+    // =========================================================================
+    // 3. PRESET RENDERERS
+    // =========================================================================
+    function renderCyberGrid(dt) {
+      ctx.fillStyle = state.bgColor;
+      ctx.fillRect(0, 0, width, height);
+
+      const horizonY = height * 0.44 + pointer.normY * 14;
+
+      // Sky horizon glow
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+      skyGrad.addColorStop(0, state.bgColor);
+      skyGrad.addColorStop(1, hexToRgba(state.secondaryColor, 0.45));
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, width, horizonY);
+
+      // Retro Synthwave Sun
+      const sunRadius = Math.min(width, height) * 0.21;
+      const sunX = width * 0.5 + pointer.normX * 12;
+      const sunY = horizonY - sunRadius * 0.35;
+      const sunGrad = ctx.createLinearGradient(0, sunY - sunRadius, 0, sunY + sunRadius);
+      sunGrad.addColorStop(0, state.primaryColor);
+      sunGrad.addColorStop(1, state.secondaryColor);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, sunRadius, 0, Math.PI * 2);
+      ctx.fillStyle = sunGrad;
+      ctx.fill();
+
+      // Horizontal sun scanline cutouts
+      ctx.fillStyle = state.bgColor;
+      for (let i = 0; i < 6; i++) {
+        const stripeY = sunY + (i * sunRadius * 0.16);
+        const stripeH = 1.5 + i * 0.9;
+        ctx.fillRect(sunX - sunRadius, stripeY, sunRadius * 2, stripeH);
+      }
+      ctx.restore();
+
+      // Ground backdrop
+      ctx.fillStyle = state.bgColor;
+      ctx.fillRect(0, horizonY, width, height - horizonY);
+
+      // Perspective Vertical Grid Lines
+      ctx.strokeStyle = state.primaryColor;
+      ctx.lineWidth = 1.2;
+      const gridCols = Math.max(8, Math.floor((state.density / 100) * 20));
+      const vanishX = width * 0.5 + pointer.normX * 25;
+
+      for (let i = -gridCols; i <= gridCols; i++) {
+        const bottomX = vanishX + i * (width / (gridCols * 0.45));
+        ctx.beginPath();
+        ctx.moveTo(vanishX, horizonY);
+        ctx.lineTo(bottomX, height);
+        ctx.stroke();
+      }
+
+      // Moving Horizontal Perspective Lines
+      const hLines = 14;
+      const scrollOffset = (simTime * 0.65) % 1;
+      for (let i = 0; i < hLines; i++) {
+        const t = (i + scrollOffset) / hLines;
+        const y = horizonY + Math.pow(t, 2.2) * (height - horizonY);
+        ctx.strokeStyle = hexToRgba(state.secondaryColor, Math.min(1, t * 1.4));
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+
+      // Horizon Laser Glow
+      ctx.shadowBlur = 18;
+      ctx.shadowColor = state.primaryColor;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, horizonY);
+      ctx.lineTo(width, horizonY);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+
+    function renderCosmicNebula(dt) {
+      ctx.fillStyle = state.bgColor;
+      ctx.fillRect(0, 0, width, height);
+
+      // Ambient Nebula Glow Clouds
+      const grad1 = ctx.createRadialGradient(
+        width * 0.3 + Math.sin(simTime * 0.4) * 30,
+        height * 0.35,
+        10,
+        width * 0.3,
+        height * 0.35,
+        width * 0.75
+      );
+      grad1.addColorStop(0, hexToRgba(state.primaryColor, 0.28));
+      grad1.addColorStop(1, 'transparent');
+      ctx.fillStyle = grad1;
+      ctx.fillRect(0, 0, width, height);
+
+      const grad2 = ctx.createRadialGradient(
+        width * 0.75,
+        height * 0.7 + Math.cos(simTime * 0.35) * 30,
+        10,
+        width * 0.75,
+        height * 0.7,
+        width * 0.75
+      );
+      grad2.addColorStop(0, hexToRgba(state.secondaryColor, 0.28));
+      grad2.addColorStop(1, 'transparent');
+      ctx.fillStyle = grad2;
+      ctx.fillRect(0, 0, width, height);
+
+      // Update & Draw Particles + Constellation Links
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+
+        // Touch Physics (Repel / Attract)
+        if (pointer.active && (state.touchMode === 'repel' || state.touchMode === 'attract')) {
+          const dx = p.x - pointer.x;
+          const dy = p.y - pointer.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 130 && dist > 1) {
+            const force = ((130 - dist) / 130) * 2.4;
+            const dir = state.touchMode === 'repel' ? 1 : -1;
+            p.x += (dx / dist) * force * dir;
+            p.y += (dy / dist) * force * dir;
+          }
+        }
+
+        p.x += p.vx * state.speed;
+        p.y += p.vy * state.speed;
+
+        if (p.x < 0) p.x = width;
+        if (p.x > width) p.x = 0;
+        if (p.y < 0) p.y = height;
+        if (p.y > height) p.y = 0;
+
+        // Draw connecting constellation lines
+        for (let j = i + 1; j < particles.length; j++) {
+          const p2 = particles[j];
+          const d = Math.hypot(p.x - p2.x, p.y - p2.y);
+          if (d < 68) {
+            ctx.strokeStyle = hexToRgba(state.primaryColor, (1 - d / 68) * 0.35);
+            ctx.lineWidth = 0.8;
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+          }
+        }
+
+        ctx.fillStyle = p.hueMix > 0.5 ? state.primaryColor : state.secondaryColor;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function renderLiquidAurora(dt) {
+      ctx.fillStyle = state.bgColor;
+      ctx.fillRect(0, 0, width, height);
+
+      const blobs = 5;
+      for (let i = 0; i < blobs; i++) {
+        const phase = simTime * 0.6 + i * 1.3;
+        const bx = width * 0.5 + Math.sin(phase * 0.9 + i) * (width * 0.34) + pointer.normX * 15;
+        const by = height * (0.2 + i * 0.16) + Math.cos(phase * 0.7) * 45;
+        const radius = width * (0.48 + (state.density / 100) * 0.25);
+
+        const grad = ctx.createRadialGradient(bx, by, 10, bx, by, radius);
+        const color = i % 2 === 0 ? state.primaryColor : state.secondaryColor;
+        grad.addColorStop(0, hexToRgba(color, 0.55));
+        grad.addColorStop(0.6, hexToRgba(color, 0.16));
+        grad.addColorStop(1, 'transparent');
+
+        ctx.globalCompositeOperation = 'screen';
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(bx, by, radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    function renderMatrixRain(dt) {
+      // Translucent trail fade
+      ctx.fillStyle = hexToRgba(state.bgColor, 0.16);
+      ctx.fillRect(0, 0, width, height);
+
+      const fontSize = 14;
+      ctx.font = `600 ${fontSize}px "JetBrains Mono", monospace`;
+      const glyphs = state.matrixGlyphs || '01';
+      const activeColsRatio = Math.max(0.25, state.density / 100);
+
+      for (let i = 0; i < matrixDrops.length; i++) {
+        if ((i % 10) / 10 > activeColsRatio) continue;
+
+        const char = glyphs.charAt(Math.floor(Math.random() * glyphs.length));
+        const x = i * fontSize;
+        const y = matrixDrops[i] * fontSize;
+
+        // Lead character highlight
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(char, x, y);
+
+        // Trail color
+        ctx.fillStyle = i % 4 === 0 ? state.secondaryColor : state.primaryColor;
+        ctx.fillText(char, x, y - fontSize);
+
+        if (y > height && Math.random() > 0.975) {
+          matrixDrops[i] = 0;
+        }
+        matrixDrops[i] += 0.42 * state.speed;
+      }
+    }
+
+    function renderCustomMedia(dt) {
+      ctx.fillStyle = state.bgColor;
+      ctx.fillRect(0, 0, width, height);
+
+      const offsetX = -pointer.normX * state.parallaxDepth;
+      const offsetY = -pointer.normY * state.parallaxDepth;
+      const pad = state.parallaxDepth * 2;
+
+      const mediaSource = state.customMedia.type === 'video' ? videoEl : state.customMedia.imageElement;
+
+      if (mediaSource && (state.customMedia.type === 'image' || videoEl.readyState >= 2)) {
+        const mediaW = mediaSource.videoWidth || mediaSource.naturalWidth || width;
+        const mediaH = mediaSource.videoHeight || mediaSource.naturalHeight || height;
+        const targetW = width + pad;
+        const targetH = height + pad;
+        const scale = Math.max(targetW / mediaW, targetH / mediaH);
+        const drawW = mediaW * scale;
+        const drawH = mediaH * scale;
+        const drawX = (width - drawW) / 2 + offsetX;
+        const drawY = (height - drawH) / 2 + offsetY;
+
+        ctx.drawImage(mediaSource, drawX, drawY, drawW, drawH);
+      } else {
+        // Default procedural gradient card when no media is uploaded yet
+        const grad = ctx.createLinearGradient(0, 0, width, height);
+        grad.addColorStop(0, state.primaryColor);
+        grad.addColorStop(1, state.secondaryColor);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '600 13px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Upload Custom Image or Video', width / 2, height / 2 - 8);
+        ctx.fillStyle = 'rgba(255,255,255,0.7)';
+        ctx.font = '11px Inter, sans-serif';
+        ctx.fillText('in the left sidebar to preview parallax', width / 2, height / 2 + 12);
+        ctx.textAlign = 'start';
+      }
+
+      // Floating Ambient Particle Overlay on top of user media
+      const overlayCount = Math.floor((state.density / 100) * 45);
+      for (let i = 0; i < overlayCount; i++) {
+        const p = particles[i % particles.length];
+        p.y -= 0.45 * state.speed;
+        p.x += Math.sin(simTime + i) * 0.3;
+        if (p.y < 0) p.y = height;
+
+        ctx.fillStyle = hexToRgba(i % 2 === 0 ? state.primaryColor : '#ffffff', 0.65);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function renderTouchOverlays() {
+      // Expanding Touch Ripples
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const r = ripples[i];
+        r.radius += 4.2;
+        r.alpha -= 0.025;
+        if (r.alpha <= 0) {
+          ripples.splice(i, 1);
+          continue;
+        }
+        ctx.strokeStyle = hexToRgba(state.primaryColor, r.alpha);
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Sparkle Bursts
+      for (let i = sparkles.length - 1; i >= 0; i--) {
+        const s = sparkles[i];
+        s.x += s.vx;
+        s.y += s.vy;
+        s.life -= 0.03;
+        if (s.life <= 0) {
+          sparkles.splice(i, 1);
+          continue;
+        }
+        ctx.fillStyle = hexToRgba(s.color, s.life);
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 2.5 * s.life, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function animationLoop(timestamp) {
+      requestAnimationFrame(animationLoop);
+
+      const frameInterval = 1000 / state.fpsCap;
+      const elapsed = timestamp - lastFrameTime;
+      if (elapsed < frameInterval) return;
+
+      lastFrameTime = timestamp - (elapsed % frameInterval);
+      const dt = elapsed / 1000;
+      simTime += dt * state.speed;
+
+      // FPS Telemetry
+      frameCount++;
+      if (timestamp - lastFpsUpdate >= 1000) {
+        document.getElementById('live-fps-counter').textContent = `${frameCount} FPS`;
+        frameCount = 0;
+        lastFpsUpdate = timestamp;
+      }
+
+      // Render active wallpaper shader/preset
+      switch (state.preset) {
+        case 'cyber_grid':
+          renderCyberGrid(dt);
+          break;
+        case 'cosmic_nebula':
+          renderCosmicNebula(dt);
+          break;
+        case 'liquid_aurora':
+          renderLiquidAurora(dt);
+          break;
+        case 'matrix_rain':
+          renderMatrixRain(dt);
+          break;
+        case 'custom_media':
+          renderCustomMedia(dt);
+          break;
+      }
+
+      renderTouchOverlays();
+    }
+
+    // =========================================================================
+    // 4. UI STATE CONTROLS & EVENT HANDLERS
+    // =========================================================================
+    const PRESET_LABELS = {
+      cyber_grid: 'Neon Cyber Grid',
+      cosmic_nebula: 'Cosmic Particle Nebula',
+      liquid_aurora: 'Liquid Aurora Mesh',
+      matrix_rain: 'Matrix Digital Rain',
+      custom_media: 'Custom Parallax Media'
+    };
+
+    function selectPreset(presetId) {
+      state.preset = presetId;
+
+      // Highlight selected preset card
+      document.querySelectorAll('.preset-card').forEach(btn => {
+        const active = btn.dataset.preset === presetId;
+        btn.className = active
+          ? 'preset-card text-left p-3 rounded-xl border border-emerald-500/60 bg-emerald-500/10 transition-all flex items-start gap-3'
+          : 'preset-card text-left p-3 rounded-xl border border-studio-border bg-studio-card/60 hover:border-zinc-600 transition-all flex items-start gap-3';
+      });
+
+      // Toggle contextual drawers
+      document.getElementById('custom-media-controls').classList.toggle('hidden', presetId !== 'custom_media');
+      document.getElementById('matrix-controls').classList.toggle('hidden', presetId !== 'matrix_rain');
+
+      // Update lockscreen preview label
+      document.getElementById('preview-wallpaper-label').textContent = PRESET_LABELS[presetId];
+
+      // Smart preset default color suggestions
+      if (presetId === 'matrix_rain') {
+        setColors('#10b981', '#34d399', '#020804');
+      } else if (presetId === 'cyber_grid') {
+        setColors('#06b6d4', '#d946ef', '#090514');
+      } else if (presetId === 'liquid_aurora') {
+        setColors('#10b981', '#6366f1', '#060913');
+      }
+
+      initSimulationEntities();
+      refreshCodeInspector();
+      syncNativeWallpaper();
+    }
+
+    function setColors(primary, secondary, bg) {
+      state.primaryColor = primary;
+      state.secondaryColor = secondary;
+      state.bgColor = bg;
+
+      document.getElementById('ctrl-color-primary').value = primary;
+      document.getElementById('ctrl-color-secondary').value = secondary;
+      document.getElementById('ctrl-color-bg').value = bg;
+
+      document.getElementById('hex-primary').textContent = primary;
+      document.getElementById('hex-secondary').textContent = secondary;
+      document.getElementById('hex-bg').textContent = bg;
+      regenerateAppIcon();
+    }
+
+    function syncNativeWallpaper() {
+      if (!window.AndroidWallpaper || !window.AndroidWallpaper.saveDesign) return;
+      const design = {
+        preset: state.preset, primaryColor: state.primaryColor,
+        secondaryColor: state.secondaryColor, bgColor: state.bgColor,
+        speed: state.speed, density: state.density, touchMode: state.touchMode,
+        fpsCap: state.fpsCap, parallaxDepth: state.parallaxDepth,
+        matrixGlyphs: state.matrixGlyphs, appName: state.meta.appName,
+        mediaPath: state.customMedia.androidPath || ''
+      };
+      window.AndroidWallpaper.saveDesign(JSON.stringify(design));
+    }
+
+    function currentNativeDesign() {
+      return {
+        preset: state.preset, primaryColor: state.primaryColor,
+        secondaryColor: state.secondaryColor, bgColor: state.bgColor,
+        speed: state.speed, density: state.density, touchMode: state.touchMode,
+        fpsCap: state.fpsCap, parallaxDepth: state.parallaxDepth,
+        matrixGlyphs: state.matrixGlyphs, appName: state.meta.appName,
+        mediaPath: state.customMedia.androidPath || ''
+      };
+    }
+
+    function saveNamedDesignFromEditor() {
+      if (!window.AndroidWallpaper || !window.AndroidWallpaper.saveNamedDesign) {
+        showToast('Named saving is available in the installed Android app.', true);
+        return;
+      }
+      const name = prompt('Name this wallpaper design:');
+      if (!name || !name.trim()) return;
+      const ok = window.AndroidWallpaper.saveNamedDesign(name.trim(), JSON.stringify(currentNativeDesign()));
+      showToast(ok ? `Saved design: ${name.trim()}` : 'Could not save this design.', !ok);
+    }
+
+    function loadNamedDesignFromEditor() {
+      if (!window.AndroidWallpaper || !window.AndroidWallpaper.listSavedDesigns) {
+        showToast('Load designs from the installed Android app.', true);
+        return;
+      }
+      let names = [];
+      try { names = JSON.parse(window.AndroidWallpaper.listSavedDesigns() || '[]'); } catch (_) {}
+      if (!names.length) { showToast('No saved designs yet. Save one first.', true); return; }
+      const chosen = prompt('Type the name to load:\n' + names.join('\n'));
+      if (!chosen) return;
+      const raw = window.AndroidWallpaper.loadNamedDesign(chosen.trim());
+      if (!raw) { showToast('Design not found. Check the name and try again.', true); return; }
+      try {
+        const d = JSON.parse(raw);
+        state.customMedia.androidPath = d.mediaPath || '';
+        if (d.mediaPath && window.AndroidWallpaper.loadMediaPreview) {
+          const savedImageUrl = window.AndroidWallpaper.loadMediaPreview(d.mediaPath);
+          if (savedImageUrl) {
+            state.customMedia.type = 'image';
+            const savedImage = new Image();
+            savedImage.onload = () => { state.customMedia.imageElement = savedImage; };
+            savedImage.src = savedImageUrl;
+          }
+        }
+        selectPreset(d.preset || 'cyber_grid');
+        setColors(d.primaryColor || '#06b6d4', d.secondaryColor || '#d946ef', d.bgColor || '#090514');
+        updateParam('speed', Number(d.speed ?? 1.2));
+        updateParam('density', Number(d.density ?? 65));
+        updateParam('touchMode', d.touchMode || 'ripple');
+        updateParam('fpsCap', Number(d.fpsCap ?? 60));
+        updateParam('parallaxDepth', Number(d.parallaxDepth ?? 25));
+        updateParam('matrixGlyphs', d.matrixGlyphs || state.matrixGlyphs);
+        if (d.appName) updateMeta('appName', d.appName);
+        syncNativeWallpaper();
+        showToast(`Loaded design: ${chosen.trim()}`);
+      } catch (_) { showToast('That saved design could not be read.', true); }
+    }
+
+    function deleteNamedDesignFromEditor() {
+      if (!window.AndroidWallpaper || !window.AndroidWallpaper.listSavedDesigns) return;
+      let names = [];
+      try { names = JSON.parse(window.AndroidWallpaper.listSavedDesigns() || '[]'); } catch (_) {}
+      if (!names.length) { showToast('There are no saved designs to delete.', true); return; }
+      const chosen = prompt('Type the exact name of the design to delete:\n' + names.join('\n'));
+      if (!chosen || !confirm(`Delete "${chosen.trim()}" from this phone?`)) return;
+      const ok = window.AndroidWallpaper.deleteNamedDesign(chosen.trim());
+      showToast(ok ? `Deleted: ${chosen.trim()}` : 'Design not found.', !ok);
+    }
+
+    function applyAsLiveWallpaper() {
+      syncNativeWallpaper();
+      if (window.AndroidWallpaper && window.AndroidWallpaper.applyWallpaper) {
+        window.AndroidWallpaper.applyWallpaper();
+      } else {
+        showToast('Open this editor inside the Android app to apply a live wallpaper.', true);
+      }
+    }
+
+    function updateParam(key, value) {
+      state[key] = value;
+      const controlIds = {
+        speed: 'ctrl-speed', density: 'ctrl-density',
+        parallaxDepth: 'ctrl-parallax', matrixGlyphs: 'ctrl-glyphs',
+        primaryColor: 'ctrl-color-primary', secondaryColor: 'ctrl-color-secondary',
+        bgColor: 'ctrl-color-bg'
+      };
+      const control = controlIds[key] ? document.getElementById(controlIds[key]) : null;
+      if (control) control.value = value;
+
+      if (key === 'primaryColor') document.getElementById('hex-primary').textContent = value;
+      if (key === 'secondaryColor') document.getElementById('hex-secondary').textContent = value;
+      if (key === 'bgColor') document.getElementById('hex-bg').textContent = value;
+      if (key === 'speed') document.getElementById('val-speed').textContent = `${value.toFixed(1)}x`;
+      if (key === 'density') {
+        document.getElementById('val-density').textContent = `${value}%`;
+        initSimulationEntities();
+      }
+      if (key === 'parallaxDepth') document.getElementById('val-parallax').textContent = `${value}px`;
+
+      if (key === 'touchMode') {
+        document.querySelectorAll('.touch-btn').forEach(btn => {
+          const active = btn.dataset.touch === value;
+          btn.className = active
+            ? `touch-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 ${btn.dataset.touch === 'none' ? 'col-span-2' : ''}`
+            : `touch-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-studio-bg text-zinc-400 border border-studio-border ${btn.dataset.touch === 'none' ? 'col-span-2' : ''}`;
+        });
+      }
+
+      if (key === 'fpsCap') {
+        document.querySelectorAll('.fps-btn').forEach(btn => {
+          const active = Number(btn.dataset.fps) === value;
+          btn.className = active
+            ? 'fps-btn py-1.5 rounded-lg text-xs font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/50'
+            : 'fps-btn py-1.5 rounded-lg text-xs font-mono bg-studio-bg text-zinc-400 border border-studio-border';
+        });
+      }
+
+      if (key.includes('Color')) regenerateAppIcon();
+      refreshCodeInspector();
+      syncNativeWallpaper();
+    }
+
+    function updateMeta(key, value) {
+      state.meta[key] = value;
+      if (key === 'appName') {
+        document.getElementById('homescreen-app-label').textContent = value || 'Live Wall';
+        regenerateAppIcon();
+      }
+      refreshCodeInspector();
+    }
+
+    function handleMediaUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const url = URL.createObjectURL(file);
+      state.customMedia.fileName = file.name;
+      state.customMedia.fileBlob = file;
+      document.getElementById('media-filename').textContent = file.name;
+
+      const indicator = document.getElementById('zip-asset-indicator');
+      indicator.classList.remove('hidden');
+      indicator.classList.add('flex');
+
+      if (file.type.startsWith('video/')) {
+        state.customMedia.type = 'video';
+        state.customMedia.androidPath = '';
+        videoEl.src = url;
+        videoEl.play();
+        showToast('Video preview loaded. Version 02 applies still images only; video wallpaper is not connected yet.', true);
+      } else {
+        state.customMedia.type = 'image';
+        const img = new Image();
+        img.onload = () => {
+          state.customMedia.imageElement = img;
+          // Store a reasonably sized JPEG in the app's private files directory.
+          // This avoids sending a full-resolution camera image through the JS bridge.
+          if (window.AndroidWallpaper && window.AndroidWallpaper.saveMedia) {
+            const maxSide = 2048;
+            const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+            const exportCanvas = document.createElement('canvas');
+            exportCanvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+            exportCanvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+            exportCanvas.getContext('2d').drawImage(img, 0, 0, exportCanvas.width, exportCanvas.height);
+            const dataUrl = exportCanvas.toDataURL('image/jpeg', 0.88);
+            state.customMedia.androidPath = window.AndroidWallpaper.saveMedia(dataUrl, file.name) || '';
+            if (!state.customMedia.androidPath) {
+              showToast('Image preview loaded, but Android could not store it for the live wallpaper.', true);
+            } else {
+              showToast('Image saved for the Android live wallpaper.');
+              syncNativeWallpaper();
+            }
+          } else {
+            showToast(`Loaded wallpaper image: ${file.name}`);
+          }
+        };
+        img.src = url;
+      }
+      refreshCodeInspector();
+    }
+
+    function handleIconUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      state.customIconBlob = file;
+      const img = new Image();
+      img.onload = () => {
+        const iconCanvas = document.getElementById('app-icon-canvas');
+        const ictx = iconCanvas.getContext('2d');
+        ictx.clearRect(0, 0, 96, 96);
+        ictx.drawImage(img, 0, 0, 96, 96);
+        showToast('Custom launcher icon applied');
+      };
+      img.src = URL.createObjectURL(file);
+    }
+
+    function regenerateAppIcon() {
+      if (state.customIconBlob) return;
+      const iconCanvas = document.getElementById('app-icon-canvas');
+      const ictx = iconCanvas.getContext('2d');
+
+      const grad = ictx.createLinearGradient(0, 0, 96, 96);
+      grad.addColorStop(0, state.primaryColor);
+      grad.addColorStop(1, state.secondaryColor);
+      ictx.fillStyle = grad;
+      ictx.fillRect(0, 0, 96, 96);
+
+      // Subtle inner dark badge
+      ictx.fillStyle = 'rgba(9, 9, 11, 0.35)';
+      ictx.beginPath();
+      ictx.arc(48, 48, 30, 0, Math.PI * 2);
+      ictx.fill();
+
+      // Monogram initials
+      const initials = (state.meta.appName || 'DW')
+        .split(' ')
+        .map(w => w[0])
+        .join('')
+        .substring(0, 2)
+        .toUpperCase();
+
+      ictx.fillStyle = '#ffffff';
+      ictx.font = 'bold 28px Inter, sans-serif';
+      ictx.textAlign = 'center';
+      ictx.textBaseline = 'middle';
+      ictx.fillText(initials, 48, 50);
+    }
+
+    function togglePhoneOverlay(mode) {
+      document.getElementById('overlay-lockscreen').classList.toggle('hidden', mode !== 'lockscreen');
+      document.getElementById('overlay-homescreen').classList.toggle('hidden', mode !== 'homescreen');
+
+      ['lockscreen', 'homescreen', 'clean'].forEach(m => {
+        const btn = document.getElementById(`btn-overlay-${m === 'lockscreen' ? 'lock' : m === 'homescreen' ? 'home' : 'clean'}`);
+        const active = m === mode;
+        btn.className = active
+          ? 'px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 transition-all'
+          : 'px-2.5 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-white transition-all';
+      });
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ['preview', 'code', 'build'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        btn.className = t === tab
+          ? 'tab-btn flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-studio-card text-white shadow-sm'
+          : 'tab-btn flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-zinc-400 hover:text-zinc-200 transition-all';
+      });
+      if (tab === 'code') refreshCodeInspector();
+    }
+
+    // =========================================================================
+    // 5. ANDROID KOTLIN / XML / GRADLE CODE GENERATOR
+    // =========================================================================
+    function sanitizePackageName(pkg) {
+      return (pkg || 'com.droidwall.livewallpaper')
+        .toLowerCase()
+        .replace(/[^a-z0-9_.]/g, '')
+        .replace(/\.+/g, '.')
+        .replace(/^\.|\.$/g, '') || 'com.droidwall.livewallpaper';
+    }
+
+    function generateKotlinWallpaperService() {
+      const pkg = sanitizePackageName(state.meta.packageName);
+      const frameDelayMs = Math.round(1000 / state.fpsCap);
+      const hasAsset = Boolean(state.customMedia.fileName);
+      const assetExt = hasAsset ? state.customMedia.fileName.split('.').pop().toLowerCase() : 'png';
+
+      return `package ${pkg}
+
+import android.graphics.*
+import android.os.Handler
+import android.os.Looper
+import android.service.wallpaper.WallpaperService
+import android.view.MotionEvent
+import android.view.SurfaceHolder
+import kotlin.math.*
+import kotlin.random.Random
+
+/**
+ * Generated by DroidWall Studio
+ * Preset: ${PRESET_LABELS[state.preset]}
+ * Author: ${state.meta.author}
+ */
+class CustomWallpaperService : WallpaperService() {
+
+    override fun onCreateEngine(): Engine = LiveWallpaperEngine()
+
+    inner class LiveWallpaperEngine : Engine() {
+        private val handler = Handler(Looper.getMainLooper())
+        private var visible = false
+        private val frameDelayMs = ${frameDelayMs}L // Target ${state.fpsCap} FPS
+
+        // Studio Configured Parameters
+        private val presetMode = "${state.preset}"
+        private val primaryColor = Color.parseColor("${state.primaryColor}")
+        private val secondaryColor = Color.parseColor("${state.secondaryColor}")
+        private val bgColor = Color.parseColor("${state.bgColor}")
+        private val animSpeed = ${state.speed}f
+        private val densityPercent = ${state.density}
+        private val touchMode = "${state.touchMode}"
+        private val parallaxDepth = ${state.parallaxDepth}f
+
+        private var simTime = 0f
+        private var touchX = -999f
+        private var touchY = -999f
+        private var isTouching = false
+
+        private data class Ripple(var x: Float, var y: Float, var radius: Float, var alpha: Int)
+        private data class Particle(var x: Float, var y: Float, var vx: Float, var vy: Float, var size: Float, val isPrimary: Boolean)
+
+        private val ripples = mutableListOf<Ripple>()
+        private val particles = mutableListOf<Particle>()
+        private var customBitmap: Bitmap? = null
+
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val drawRunnable = object : Runnable {
+            override fun run() {
+                drawFrame()
+                if (visible) {
+                    handler.postDelayed(this, frameDelayMs)
+                }
+            }
+        }
+
+        override fun onCreate(surfaceHolder: SurfaceHolder?) {
+            super.onCreate(surfaceHolder)
+            setTouchEventsEnabled(true)
+            ${hasAsset && state.customMedia.type === 'image'
+              ? `try {
+                assets.open("custom_bg_media.${assetExt}").use { stream ->
+                    customBitmap = BitmapFactory.decodeStream(stream)
+                }
+            } catch (e: Exception) { e.printStackTrace() }`
+              : '// Procedural shader/particle engine initialized'}
+        }
+
+        override fun onSurfaceChanged(holder: SurfaceHolder?, format: Int, width: Int, height: Int) {
+            super.onSurfaceChanged(holder, format, width, height)
+            particles.clear()
+            val count = ((densityPercent / 100f) * 110).toInt() + 15
+            repeat(count) {
+                particles.add(
+                    Particle(
+                        x = Random.nextFloat() * width,
+                        y = Random.nextFloat() * height,
+                        vx = (Random.nextFloat() - 0.5f) * 2.2f,
+                        vy = (Random.nextFloat() - 0.5f) * 2.2f,
+                        size = Random.nextFloat() * 5f + 2f,
+                        isPrimary = Random.nextBoolean()
+                    )
+                )
+            }
+        }
+
+        override fun onVisibilityChanged(visible: Boolean) {
+            this.visible = visible
+            if (visible) {
+                handler.post(drawRunnable)
+            } else {
+                handler.removeCallbacks(drawRunnable)
+            }
+        }
+
+        override fun onTouchEvent(event: MotionEvent) {
+            touchX = event.x
+            touchY = event.y
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    isTouching = true
+                    if (touchMode == "ripple") {
+                        ripples.add(Ripple(touchX, touchY, 10f, 240))
+                    }
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> isTouching = false
+            }
+            super.onTouchEvent(event)
+        }
+
+        private fun drawFrame() {
+            val holder = surfaceHolder
+            var canvas: Canvas? = null
+            try {
+                canvas = holder.lockCanvas()
+                if (canvas != null) {
+                    simTime += 0.016f * animSpeed
+                    renderScene(canvas)
+                }
+            } finally {
+                if (canvas != null) {
+                    holder.unlockCanvasAndPost(canvas)
+                }
+            }
+        }
+
+        private fun renderScene(canvas: Canvas) {
+            val w = canvas.width.toFloat()
+            val h = canvas.height.toFloat()
+            canvas.drawColor(bgColor)
+
+            when (presetMode) {
+                "cyber_grid" -> renderCyberGrid(canvas, w, h)
+                "cosmic_nebula" -> renderCosmicNebula(canvas, w, h)
+                "liquid_aurora" -> renderLiquidAurora(canvas, w, h)
+                "matrix_rain" -> renderCosmicNebula(canvas, w, h)
+                "custom_media" -> renderCustomMedia(canvas, w, h)
+            }
+
+            // Render interactive touch ripples
+            val iter = ripples.iterator()
+            while (iter.hasNext()) {
+                val r = iter.next()
+                r.radius += 12f
+                r.alpha -= 8
+                if (r.alpha <= 0) {
+                    iter.remove()
+                } else {
+                    paint.style = Paint.Style.STROKE
+                    paint.strokeWidth = 6f
+                    paint.color = primaryColor
+                    paint.alpha = r.alpha
+                    canvas.drawCircle(r.x, r.y, r.radius, paint)
+                }
+            }
+            paint.alpha = 255
+        }
+
+        private fun renderCyberGrid(canvas: Canvas, w: Float, h: Float) {
+            val horizonY = h * 0.44f
+            paint.style = Paint.Style.FILL
+            paint.shader = LinearGradient(0f, horizonY - 220f, 0f, horizonY + 120f, primaryColor, secondaryColor, Shader.TileMode.CLAMP)
+            canvas.drawCircle(w * 0.5f, horizonY - 70f, w * 0.22f, paint)
+            paint.shader = null
+
+            paint.color = bgColor
+            canvas.drawRect(0f, horizonY, w, h, paint)
+
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 3f
+            paint.color = primaryColor
+            val cols = 12
+            for (i in -cols..cols) {
+                canvas.drawLine(w * 0.5f, horizonY, w * 0.5f + i * (w / 5f), h, paint)
+            }
+
+            val scroll = (simTime * 0.65f) % 1f
+            paint.color = secondaryColor
+            for (i in 0 until 14) {
+                val t = (i + scroll) / 14f
+                val y = horizonY + t.pow(2.2f) * (h - horizonY)
+                canvas.drawLine(0f, y, w, y, paint)
+            }
+        }
+
+        private fun renderCosmicNebula(canvas: Canvas, w: Float, h: Float) {
+            paint.style = Paint.Style.FILL
+            for (p in particles) {
+                if (isTouching && (touchMode == "repel" || touchMode == "attract")) {
+                    val dx = p.x - touchX
+                    val dy = p.y - touchY
+                    val dist = hypot(dx, dy)
+                    if (dist in 1f..320f) {
+                        val dir = if (touchMode == "repel") 1f else -1f
+                        p.x += (dx / dist) * 8f * dir
+                        p.y += (dy / dist) * 8f * dir
+                    }
+                }
+                p.x = (p.x + p.vx * animSpeed + w) % w
+                p.y = (p.y + p.vy * animSpeed + h) % h
+                paint.color = if (p.isPrimary) primaryColor else secondaryColor
+                canvas.drawCircle(p.x, p.y, p.size, paint)
+            }
+        }
+
+        private fun renderLiquidAurora(canvas: Canvas, w: Float, h: Float) {
+            paint.style = Paint.Style.FILL
+            for (i in 0 until 5) {
+                val bx = w * 0.5f + sin(simTime * 0.8f + i) * (w * 0.32f)
+                val by = h * (0.2f + i * 0.16f) + cos(simTime * 0.6f) * 90f
+                val radius = w * 0.55f
+                val c = if (i % 2 == 0) primaryColor else secondaryColor
+                paint.shader = RadialGradient(bx, by, radius, c, Color.TRANSPARENT, Shader.TileMode.CLAMP)
+                canvas.drawCircle(bx, by, radius, paint)
+            }
+            paint.shader = null
+        }
+
+        private fun renderCustomMedia(canvas: Canvas, w: Float, h: Float) {
+            customBitmap?.let { bmp ->
+                val dest = RectF(-parallaxDepth, -parallaxDepth, w + parallaxDepth, h + parallaxDepth)
+                canvas.drawBitmap(bmp, null, dest, paint)
+            }
+            renderCosmicNebula(canvas, w, h)
+        }
+
+        override fun onSurfaceDestroyed(holder: SurfaceHolder?) {
+            super.onSurfaceDestroyed(holder)
+            visible = false
+            handler.removeCallbacks(drawRunnable)
+        }
+    }
+}`;
+    }
+
+    function generateMainActivityKotlin() {
+      const pkg = sanitizePackageName(state.meta.packageName);
+      return `package ${pkg}
+
+import android.app.Activity
+import android.app.WallpaperManager
+import android.content.ComponentName
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.view.Gravity
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+
+/**
+ * Launcher companion activity that opens the Android Live Wallpaper picker
+ * pre-selected to CustomWallpaperService.
+ */
+class MainActivity : Activity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(64, 64, 64, 64)
+            setBackgroundColor(Color.parseColor("${state.bgColor}"))
+        }
+
+        val title = TextView(this).apply {
+            text = "${state.meta.appName}"
+            textSize = 26f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+        }
+
+        val subtitle = TextView(this).apply {
+            text = "Built with DroidWall Studio • ${PRESET_LABELS[state.preset]}"
+            textSize = 14f
+            setTextColor(Color.LTGRAY)
+            gravity = Gravity.CENTER
+            setPadding(0, 16, 0, 64)
+        }
+
+        val btnShape = GradientDrawable(
+            GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(Color.parseColor("${state.primaryColor}"), Color.parseColor("${state.secondaryColor}"))
+        ).apply {
+            cornerRadius = 48f
+        }
+
+        val applyBtn = Button(this).apply {
+            text = "Set Live Wallpaper"
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            background = btnShape
+            setPadding(64, 36, 64, 36)
+            setOnClickListener {
+                val intent = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).apply {
+                    putExtra(
+                        WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
+                        ComponentName(this@MainActivity, CustomWallpaperService::class.java)
+                    )
+                }
+                startActivity(intent)
+            }
+        }
+
+        root.addView(title)
+        root.addView(subtitle)
+        root.addView(applyBtn)
+        setContentView(root)
+    }
+}`;
+    }
+
+    function generateAndroidManifestXml() {
+      const pkg = sanitizePackageName(state.meta.packageName);
+      return `<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="${pkg}">
+
+    <uses-feature
+        android:name="android.software.live_wallpaper"
+        android:required="true" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.NoActionBar">
+
+        <!-- Companion Launcher Activity -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Android Live Wallpaper Engine Service -->
+        <service
+            android:name=".CustomWallpaperService"
+            android:enabled="true"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/wallpaper" />
+        </service>
+
+    </application>
+</manifest>`;
+    }
+
+    function generateWallpaperXml() {
+      return `<?xml version="1.0" encoding="utf-8"?>
+<wallpaper xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/wallpaper_description"
+    android:thumbnail="@mipmap/ic_launcher" />`;
+    }
+
+    function generateGithubActionsWorkflow() {
+      return `name: Build Android Live Wallpaper APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: Build Debug APK
+        run: gradle assembleDebug
+
+      - name: Upload Compiled APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${sanitizePackageName(state.meta.packageName)}-v${state.meta.versionName}-debug
+          path: app/build/outputs/apk/debug/*.apk`;
+    }
+
+    function selectCodeFile(fileKey) {
+      state.activeCodeFile = fileKey;
+      document.querySelectorAll('.codefile-btn').forEach(btn => {
+        const active = btn.dataset.codefile === fileKey;
+        btn.className = active
+          ? 'codefile-btn px-3 py-1.5 rounded-lg text-xs font-mono bg-indigo-500/20 text-indigo-300 border border-indigo-500/40'
+          : 'codefile-btn px-3 py-1.5 rounded-lg text-xs font-mono bg-studio-card text-zinc-400 border border-studio-border';
+      });
+      refreshCodeInspector();
+    }
+
+    function refreshCodeInspector() {
+      const output = document.getElementById('code-inspector-output');
+      if (!output) return;
+      switch (state.activeCodeFile) {
+        case 'service':
+          output.textContent = generateKotlinWallpaperService();
+          break;
+        case 'activity':
+          output.textContent = generateMainActivityKotlin();
+          break;
+        case 'manifest':
+          output.textContent = generateAndroidManifestXml();
+          break;
+        case 'wallpaper_xml':
+          output.textContent = generateWallpaperXml();
+          break;
+        case 'github_workflow':
+          output.textContent = generateGithubActionsWorkflow();
+          break;
+      }
+    }
+
+    function copyActiveCode() {
+      const text = document.getElementById('code-inspector-output').textContent;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Copied source file to clipboard!');
+    }
+
+    // =========================================================================
+    // 6. COMPLETE ANDROID STUDIO GRADLE PROJECT .ZIP GENERATOR
+    // =========================================================================
+    async function exportAndroidProjectZip() {
+      const btn = document.getElementById('btn-export-zip');
+      const originalHtml = btn.innerHTML;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Packaging Gradle Project...</span>`;
+      lucide.createIcons();
+
+      try {
+        const zip = new JSZip();
+        const pkg = sanitizePackageName(state.meta.packageName);
+        const pkgPath = pkg.replace(/\./g, '/');
+
+        // Root Gradle files
+        zip.file('settings.gradle.kts', `pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = "${state.meta.appName.replace(/"/g, '')}"
+include(":app")
+`);
+
+        zip.file('build.gradle.kts', `plugins {
+    id("com.android.application") version "8.2.2" apply false
+    id("org.jetbrains.kotlin.android") version "1.9.22" apply false
+}
+`);
+
+        zip.file('gradle.properties', `org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+android.useAndroidX=true
+kotlin.code.style=official
+`);
+
+        // App module build.gradle.kts
+        zip.file('app/build.gradle.kts', `plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+android {
+    namespace = "${pkg}"
+    compileSdk = 34
+
+    defaultConfig {
+        applicationId = "${pkg}"
+        minSdk = 24
+        targetSdk = 34
+        versionCode = ${state.meta.versionCode || 1}
+        versionName = "${state.meta.versionName || '1.0.0'}"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+}
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.12.0")
+}
+`);
+
+        // AndroidManifest.xml & XML resources
+        zip.file('app/src/main/AndroidManifest.xml', generateAndroidManifestXml());
+        zip.file('app/src/main/res/xml/wallpaper.xml', generateWallpaperXml());
+        zip.file('app/src/main/res/values/strings.xml', `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">${escapeXml(state.meta.appName)}</string>
+    <string name="wallpaper_description">Interactive ${escapeXml(PRESET_LABELS[state.preset])} Live Wallpaper created by ${escapeXml(state.meta.author)}</string>
+</resources>
+`);
+
+        // Kotlin Source Files
+        zip.file(`app/src/main/java/${pkgPath}/CustomWallpaperService.kt`, generateKotlinWallpaperService());
+        zip.file(`app/src/main/java/${pkgPath}/MainActivity.kt`, generateMainActivityKotlin());
+
+        // Export App Launcher Icon PNGs across mipmap densities
+        const iconCanvas = document.getElementById('app-icon-canvas');
+        const iconBlob = await new Promise(resolve => iconCanvas.toBlob(resolve, 'image/png'));
+        if (iconBlob) {
+          zip.file('app/src/main/res/mipmap-mdpi/ic_launcher.png', iconBlob);
+          zip.file('app/src/main/res/mipmap-hdpi/ic_launcher.png', iconBlob);
+          zip.file('app/src/main/res/mipmap-xhdpi/ic_launcher.png', iconBlob);
+          zip.file('app/src/main/res/mipmap-xxhdpi/ic_launcher.png', iconBlob);
+          zip.file('app/src/main/res/mipmap-xxxhdpi/ic_launcher.png', iconBlob);
+        }
+
+        // Embed uploaded custom image/video into app/src/main/assets/
+        if (state.customMedia.fileBlob && state.customMedia.fileName) {
+          const ext = state.customMedia.fileName.split('.').pop().toLowerCase();
+          zip.file(`app/src/main/assets/custom_bg_media.${ext}`, state.customMedia.fileBlob);
+        }
+
+        // GitHub Actions CI workflow for zero-setup Cloud APK compilation
+        zip.file('.github/workflows/build-apk.yml', generateGithubActionsWorkflow());
+
+        // README.md Instructions
+        zip.file('README.md', `# ${state.meta.appName} — Android Live Wallpaper APK Project
+
+Generated with **DroidWall Studio** (${PRESET_LABELS[state.preset]}).
+
+## Option 1: Zero-Setup Cloud APK Build (GitHub Actions)
+1. Push this extracted folder to a new GitHub repository.
+2. Open the **Actions** tab on GitHub and run **Build Android Live Wallpaper APK**.
+3. Download your compiled \`app-debug.apk\` artifact in ~2 minutes and install it on your Android device!
+
+## Option 2: Compile Locally with Android Studio
+1. Open this folder in **Android Studio**.
+2. Click **Build > Build Bundle(s) / APK(s) > Build APK(s)**.
+3. Install \`app/build/outputs/apk/debug/app-debug.apk\` via ADB or file transfer.
+`);
+
+        // Trigger ZIP download
+        const content = await zip.generateAsync({ type: 'blob' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(content);
+        link.download = `${pkg}-android-studio-project.zip`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        showToast(`Exported ${pkg}-android-studio-project.zip!`);
+      } catch (err) {
+        console.error(err);
+        showToast('Error generating project ZIP. Please try again.', true);
+      } finally {
+        btn.innerHTML = originalHtml;
+        lucide.createIcons();
+      }
+    }
+
+    // =========================================================================
+    // 7. HELPERS & INITIALIZATION
+    // =========================================================================
+    function hexToRgba(hex, alpha) {
+      const clean = hex.replace('#', '');
+      const bigint = parseInt(clean, 16);
+      const r = (bigint >> 16) & 255;
+      const g = (bigint >> 8) & 255;
+      const b = bigint & 255;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function escapeXml(str) {
+      return (str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(message, isError = false) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-xl border text-xs font-medium transition-all ${
+        isError
+          ? 'bg-rose-950/95 border-rose-500/50 text-rose-200'
+          : 'bg-studio-card/95 border-emerald-500/50 text-emerald-200'
+      }`;
+      toast.innerHTML = `<i data-lucide="${isError ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
+      container.appendChild(toast);
+      lucide.createIcons();
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 3400);
+    }
+
+    function updatePhoneClock() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const timeStr = `${hh}:${mm}`;
+      document.getElementById('status-time').textContent = timeStr;
+      document.getElementById('lock-clock').textContent = timeStr;
+      document.getElementById('lock-date').textContent = now.toLocaleDateString('en-US', {
+        weekday: 'long',
+        month: 'short',
+        day: 'numeric'
+      });
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    window.onload = function () {
+      lucide.createIcons();
+      updatePhoneClock();
+      setInterval(updatePhoneClock, 15000);
+      resizeCanvas();
+      regenerateAppIcon();
+      refreshCodeInspector();
+      requestAnimationFrame(animationLoop);
+    };
+  </script>
+</body>
+</html>
